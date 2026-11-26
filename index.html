@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feast Timer | AppADay 203</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="apple-touch-icon" href="https://augustineiacopelli.github.io/appaday/icons/203.png">
+<meta name="apple-mobile-web-app-title" content="Feast Timer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="https://augustineiacopelli.github.io/appaday/manifests/203.webmanifest">
+<script src="https://augustineiacopelli.github.io/appaday/save.js" defer></script>
+<meta name="description" content="Run several named Thanksgiving kitchen timers at once, scale the turkey by weight, and plan backward from serve time.">
+<meta name="theme-color" content="#1A110B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1A110B; --text:#F6E9D7; --muted:#CDB89E; --card:#2A1B12; --line:#4A3220;
+  --accent:#C8401A; --amber:#F5A524; --track:#3B2717;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --serif:"Fraunces",Georgia,"Times New Roman",serif;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; min-height:100dvh; color:var(--text); font-family:var(--sans);
+  font-size:clamp(1rem,0.95rem + 0.25vw,1.1rem); line-height:1.45;
+  background:var(--bg);
+  background-image:radial-gradient(circle at 50% -10%,#4A2411 0%,rgba(74,36,17,0.35) 35%,rgba(26,17,11,0) 70%),
+                   radial-gradient(circle at 50% 120%,#000 0%,rgba(0,0,0,0) 60%);
+  background-attachment:fixed;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+a{color:var(--amber)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{position:relative;z-index:1;width:min(100%,980px);margin:0 auto;padding:0 1rem 2rem;display:flex;flex-direction:column;gap:1rem}
+
+/* leaves */
+.leaves{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.leaf{position:absolute;top:-60px;width:28px;height:28px;opacity:.16;animation:fall linear infinite}
+.leaf svg{width:100%;height:100%}
+@keyframes fall{0%{transform:translate(0,-60px) rotate(0)}50%{transform:translate(40px,55vh) rotate(180deg)}100%{transform:translate(-20px,110vh) rotate(360deg)}}
+
+/* header */
+header.top{display:flex;align-items:center;gap:.75rem;padding:1rem 0 .25rem}
+.brand{flex:1;min-width:0}
+.brand h1{font-family:var(--serif);font-weight:800;font-size:clamp(1.6rem,1.2rem + 2vw,2.4rem);margin:0;letter-spacing:.2px}
+.brand .home{font-size:.85rem;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.brand .home:hover{color:var(--amber)}
+.iconbtn{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.iconbtn svg{width:22px;height:22px}
+
+/* generic */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1rem}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.15rem,1rem + .6vw,1.4rem);margin:0 0 .6rem}
+.btn{min-height:44px;padding:.55rem 1rem;border-radius:12px;border:1px solid var(--line);background:#3A2618;font-weight:600}
+.btn:hover{border-color:var(--amber)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#B0360F}
+.btn.big{min-height:56px;font-size:1.1rem;padding:.75rem 1.4rem}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+label.field{display:flex;flex-direction:column;gap:.3rem;font-weight:600}
+input[type=number],input[type=text],input[type=time],select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#1F140D;padding:.45rem .7rem;width:100%}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:44px}
+.switch{position:relative;width:56px;height:32px;flex:none;border-radius:20px;border:1px solid var(--line);background:#1F140D}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--muted);transition:left .15s}
+.switch[aria-checked=true]{background:var(--accent);border-color:var(--accent)}
+.switch[aria-checked=true]::after{left:27px;background:#fff}
+.switch{min-height:44px;height:44px;width:64px;border-radius:24px}
+.switch::after{top:9px;left:8px}
+.switch[aria-checked=true]::after{left:32px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:#1F140D;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--amber);color:#1A110B}
+
+/* kitchen bar */
+.kitchen{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:.4rem .85rem;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:.92rem}
+.chip .dot{width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.chip.warn .dot{background:#F26B6B}
+.offer{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;background:#33200F;border:1px solid var(--amber);border-radius:14px;padding:.75rem}
+.offer p{margin:0;flex:1 1 200px;font-weight:600}
+
+/* planner */
+.planhead{display:flex;width:100%;align-items:center;justify-content:space-between;gap:.75rem;background:none;border:0;padding:0;min-height:44px;text-align:left}
+.planhead h2{margin:0}
+.planhead .chev{transition:transform .2s;width:22px;height:22px}
+.planhead[aria-expanded=true] .chev{transform:rotate(180deg)}
+.planbody{margin-top:.75rem;display:flex;flex-direction:column;gap:.75rem}
+.planlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem}
+.planlist li{display:flex;align-items:center;gap:.6rem;background:#1F140D;border:1px solid var(--line);border-radius:12px;padding:.4rem .4rem .4rem .7rem}
+.planlist .nm{flex:1;min-width:0}
+.planlist .nm b{display:block}
+.planlist .tm{font-variant-numeric:tabular-nums;color:var(--amber);font-weight:700;white-space:nowrap}
+.late{color:#FF9B8F;font-weight:700}
+.notice{border-radius:12px;padding:.7rem .85rem;background:#3A1A14;border:1px solid #F26B6B}
+.notice.info{background:#2E2410;border-color:var(--amber)}
+
+/* presets */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}
+.dish{display:flex;align-items:center;gap:.6rem;min-height:64px;text-align:left;padding:.6rem .7rem;border-radius:14px;border:1px solid var(--line);background:#22160E}
+.dish:hover{border-color:var(--tc)}
+.dish .ico{color:var(--tc)}
+.dish b{display:block;font-size:.95rem;line-height:1.2}
+.dish span.s{font-size:.8rem;color:var(--muted)}
+.ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.05);border:1px solid currentColor}
+.ico svg{width:22px;height:22px}
+
+/* timers */
+.timers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.8rem}
+.empty{text-align:center;padding:1.5rem 1rem;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--tc);border-radius:var(--r);padding:.9rem;display:flex;flex-direction:column;gap:.7rem}
+.card.alerting{box-shadow:0 0 0 2px var(--amber)}
+.chead{display:flex;gap:.65rem;align-items:flex-start}
+.chead .ico{color:var(--tc)}
+.chead h3{margin:0;font-family:var(--serif);font-weight:600;font-size:1.15rem;line-height:1.2}
+.badges{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.3rem}
+.badge{font-size:.8rem;font-weight:700;padding:.15rem .5rem;border-radius:999px;border:1px solid var(--line);background:#1F140D}
+.badge.probe{border-color:var(--amber);color:var(--amber)}
+.ringwrap{position:relative;width:min(200px,62vw);margin:0 auto}
+.ringwrap svg{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.ringfg{transition:stroke-dashoffset 250ms linear}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.digits{font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.8rem,1.4rem + 2vw,2.5rem);color:var(--amber);letter-spacing:.5px}
+.clabel{font-size:.82rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.sub{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.actions .btn{flex:1 1 auto}
+.check{background:#33200F;border:1px solid var(--amber);border-radius:12px;padding:.85rem}
+.check p{margin:0 0 .6rem;font-weight:600}
+.check .temp{color:var(--amber);font-variant-numeric:tabular-nums}
+
+/* sheets */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(10,6,3,.72);display:flex;align-items:flex-end;justify-content:center}
+.scrim[hidden]{display:none}
+.sheet{width:min(100%,560px);max-height:92dvh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:1.1rem 1rem calc(1rem + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:.85rem}
+@media (min-width:640px){.scrim{align-items:center}.sheet{border-radius:20px}}
+.sheethead{display:flex;align-items:center;gap:.6rem}
+.sheethead h2{margin:0;flex:1}
+.result{background:#1F140D;border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem}
+.result .big{font-size:1.4rem;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
+.hint{color:#FFB38A;font-size:.88rem}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
+.swatches button{min-height:48px;border-radius:12px;border:2px solid var(--line);background:#1F140D;color:var(--tc);display:grid;place-items:center}
+.swatches button[aria-pressed=true]{border-color:var(--tc);background:#33200F}
+.swatches svg{width:22px;height:22px}
+.confirm{border:1px solid #F26B6B;background:#3A1A14;border-radius:12px;padding:.8rem}
+
+/* alert overlay */
+.alert{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:1rem;background:#1A110B;animation:flash 1s steps(1,end) infinite}
+.alert[hidden]{display:none}
+@keyframes flash{0%{background:#1A110B}50%{background:#F5A524}}
+.alertbox{width:min(100%,520px);background:#1A110B;border:4px solid var(--amber);border-radius:20px;padding:1.1rem;display:flex;flex-direction:column;gap:.75rem;max-height:90dvh;overflow:auto}
+.alertbox h2{font-size:1.6rem;margin:0}
+.alist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.6rem}
+.alist li{display:flex;align-items:center;gap:.7rem;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--tc);border-radius:14px;padding:.6rem}
+.alist li .ico{color:var(--tc)}
+.alist li p{margin:0;flex:1;font-weight:700;font-size:1.05rem}
+.alist .btn{min-height:56px;min-width:110px}
+.alertbox .btn.big{width:100%}
+
+footer.bot a{display:inline-flex;align-items:center;min-height:44px;padding:0 .25rem}
+footer.bot{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 0 1.5rem;position:relative;z-index:1}
+
+@media (prefers-reduced-motion:reduce){
+  .leaves{display:none}
+  .ringfg,.planhead .chev,.switch::after{transition:none}
+  .alert{animation:none;background:#1A110B;box-shadow:inset 0 0 0 12px #F5A524}
+}
+</style>
+</head>
+<body>
+<div class="leaves" id="leaves" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Feast Timer</h1>
+      <a class="home" href="https://augustineiacopelli.github.io/appaday/">AppADay 203 &middot; Portfolio</a>
+    </div>
+    <button class="iconbtn" id="gearBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="kitchen" id="kitchen" aria-label="Kitchen status"></section>
+
+  <section class="panel" aria-labelledby="planTitle">
+    <button class="planhead" id="planToggle" aria-expanded="false" aria-controls="planBody">
+      <span><h2 id="planTitle">Serve at planner</h2><span class="muted small">Pick a dinner time and work backward to each start time.</span></span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="planbody" id="planBody" hidden>
+      <label class="field">Serve dinner at
+        <input type="time" id="serveInput" step="300">
+      </label>
+      <p class="muted small" id="planHelp">Tap a dish below, then choose Add to plan. Turkey adds its 20 minute rest automatically.</p>
+      <ul class="planlist" id="planList"></ul>
+      <div id="planOut" aria-live="polite"></div>
+      <div class="row">
+        <button class="btn primary" id="queueBtn" disabled>Queue timers</button>
+        <button class="btn ghost" id="clearPlanBtn">Clear plan</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="dishTitle">
+    <h2 id="dishTitle">Dishes</h2>
+    <div class="grid" id="presetGrid"></div>
+  </section>
+
+  <section aria-labelledby="timerTitle">
+    <h2 id="timerTitle">Timers</h2>
+    <div class="timers" id="timerList"></div>
+  </section>
+</div>
+
+<footer class="bot">
+  <p>Times follow USDA roasting guidance for an unstuffed turkey at 325&deg;F. The thermometer has the final word.</p>
+  <p><a href="https://augustineiacopelli.github.io/appaday/">AppADay Portfolio</a> &middot; App 203</p>
+</footer>
+
+<!-- add sheet -->
+<div class="scrim" id="addScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="sheethead">
+      <span class="ico" id="addIco"></span>
+      <h2 id="addTitle">Add timer</h2>
+      <button class="iconbtn" data-close="addScrim" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="addBody" style="display:flex;flex-direction:column;gap:.85rem"></div>
+    <div class="row">
+      <button class="btn primary big" id="startNowBtn" style="flex:1">Start now</button>
+      <button class="btn big" id="addPlanBtn" style="flex:1">Add to plan</button>
+    </div>
+  </div>
+</div>
+
+<!-- settings sheet -->
+<div class="scrim" id="setScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="sheethead">
+      <h2 id="setTitle">Settings</h2>
+      <button class="iconbtn" data-close="setScrim" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="toggle"><span>Sound</span><button class="switch" role="switch" id="swSound" aria-label="Sound"></button></div>
+    <div class="toggle"><span>Vibration</span><button class="switch" role="switch" id="swVibe" aria-label="Vibration"></button></div>
+    <div>
+      <div style="font-weight:600;margin-bottom:.35rem" id="volLbl">Volume</div>
+      <div class="seg" role="group" aria-labelledby="volLbl" id="volSeg">
+        <button data-vol="1">Low</button><button data-vol="2">Medium</button><button data-vol="3">High</button>
+      </div>
+    </div>
+    <button class="btn" id="testBtn">Test alert</button>
+    <p class="muted small">Keep this screen open and unlocked while you cook. A locked phone or a backgrounded Safari tab pauses the page, so alarms sound when you return to the app. The times themselves stay exact, because every timer is saved as a clock time rather than a countdown.</p>
+    <div id="clearWrap">
+      <button class="btn" id="clearAllBtn" style="width:100%">Clear all timers</button>
+    </div>
+  </div>
+</div>
+
+<!-- alert overlay -->
+<div class="alert" id="alertOverlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="alertTitle">
+  <div class="alertbox">
+    <h2 id="alertTitle">Kitchen alert</h2>
+    <ul class="alist" id="alertList"></ul>
+    <button class="btn primary big" id="dismissAllBtn">Dismiss all</button>
+  </div>
+</div>
+
+<script>
+/* PURE START */
+var MIN = 60000;
+var C_RING = 2 * Math.PI * 52;
+var FROZEN_FACTOR = 1.5, REST_MIN = 20, CARVE_MIN = 15, PIE_COOL_MIN = 120, SIDE_BUFFER_MIN = 5;
+var DEG = '\u00B0';
+var STORE_KEY = 'appaday.203.state';
+var STATE_VERSION = 1;
+
+var COLORS = {
+  amber:     { hex: '#F5A524', icon: 'drumstick', label: 'Amber' },
+  squash:    { hex: '#FF8A3D', icon: 'pie',       label: 'Squash' },
+  cranberry: { hex: '#F26B6B', icon: 'ham',       label: 'Cranberry' },
+  sage:      { hex: '#8FD1B0', icon: 'dish',      label: 'Sage' },
+  wheat:     { hex: '#E8D08A', icon: 'bread',     label: 'Wheat' },
+  plum:      { hex: '#C99AE6', icon: 'bowl',      label: 'Plum' },
+  sky:       { hex: '#7CC4E8', icon: 'clock',     label: 'Sky' },
+  leaf:      { hex: '#9BC86A', icon: 'sprig',     label: 'Leaf' }
+};
+var COLOR_KEYS = ['amber', 'squash', 'cranberry', 'sage', 'wheat', 'plum', 'sky', 'leaf'];
+
+var PRESETS = [
+  { id: 'turkey', name: 'Turkey', color: 'amber', ovenF: 325, targetF: 165, baseMin: 225, kind: 'turkey', role: 'turkey' },
+  { id: 'rest', name: 'Turkey rest', color: 'sky', ovenF: null, targetF: null, baseMin: REST_MIN, kind: 'fixed', role: 'rest',
+    note: 'Tent loosely with foil.', check: 'Rest is over. Time to carve.' },
+  { id: 'stuffing', name: 'Stuffing', color: 'plum', ovenF: 350, targetF: 165, baseMin: 40, kind: 'fixed', role: 'side',
+    note: 'Baked in a separate dish.' },
+  { id: 'casserole', name: 'Casserole', color: 'sage', ovenF: 350, targetF: 165, baseMin: 30, kind: 'fixed', role: 'side',
+    note: 'Green bean, sweet potato, and similar.' },
+  { id: 'ham', name: 'Ham', color: 'cranberry', ovenF: 325, targetF: 140, baseMin: 180, kind: 'ham', role: 'side' },
+  { id: 'rolls', name: 'Dinner rolls', color: 'wheat', ovenF: 350, targetF: null, baseMin: 15, kind: 'fixed', role: 'side',
+    check: 'Look for golden brown tops that sound hollow when tapped.' },
+  { id: 'mashed', name: 'Mashed potatoes', color: 'plum', ovenF: null, targetF: null, baseMin: 25, kind: 'fixed', role: 'side',
+    check: 'A fork should slide through the potatoes with no resistance.' },
+  { id: 'baked', name: 'Baked potatoes', color: 'leaf', ovenF: 400, targetF: null, baseMin: 60, kind: 'fixed', role: 'side',
+    check: 'A fork should slide into the center easily.' },
+  { id: 'pumpkin', name: 'Pumpkin pie', color: 'squash', ovenF: 350, targetF: null, baseMin: 65, kind: 'fixed', role: 'pie',
+    note: 'Bake the first 15 min at 425' + DEG + 'F, then lower to 350' + DEG + 'F.', check: 'A knife near the center should come out clean.' },
+  { id: 'pecan', name: 'Pecan pie', color: 'squash', ovenF: 350, targetF: null, baseMin: 65, kind: 'fixed', role: 'pie',
+    check: 'The center should be set with only a slight jiggle.' }
+];
+
+var TURKEY_BANDS = [[12, 2.75, 3], [14, 3, 3.75], [18, 3.75, 4.25], [20, 4.25, 4.5], [24, 4.5, 5]];
+var HAM_CUTS = {
+  whole:    { label: 'Whole, bone in', perLb: 18 },
+  half:     { label: 'Half, bone in', perLb: 24 },
+  boneless: { label: 'Boneless or spiral', perLb: 15 }
+};
+
+function presetById(id) {
+  for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i];
+  return null;
+}
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function assign(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+
+function turkeyMinutes(lb, frozen) {
+  var w = Number(lb);
+  var band = TURKEY_BANDS[TURKEY_BANDS.length - 1];
+  for (var i = 0; i < TURKEY_BANDS.length; i++) { if (w <= TURKEY_BANDS[i][0]) { band = TURKEY_BANDS[i]; break; } }
+  var m = Math.round(band[2] * 60);
+  if (frozen) m = Math.ceil(m * FROZEN_FACTOR);
+  return { minutes: m, lowMin: Math.round(band[1] * 60), highMin: Math.round(band[2] * 60), atLeast: !!frozen, outOfRange: !(w >= 8 && w <= 24) };
+}
+
+function hamMinutes(lb, cut) {
+  var c = HAM_CUTS[cut] || HAM_CUTS.whole;
+  return Math.ceil(Number(lb) * c.perLb);
+}
+
+function remainingMs(t, now) {
+  if (t.status === 'paused') return Math.max(0, t.remainingMs);
+  if (t.status === 'queued') return t.durationMs;
+  if (t.status === 'done') return 0;
+  return Math.max(0, t.endAt - now);
+}
+
+function ringOffset(t, now) {
+  var f;
+  if (t.status === 'done') f = 1;
+  else if (t.status === 'queued') f = 0;
+  else if (t.status === 'paused') f = (t.durationMs - t.remainingMs) / t.durationMs;
+  else f = (now - t.startAt) / t.durationMs;
+  if (!(f === f)) f = 0;
+  f = clamp(f, 0, 1);
+  return C_RING * (1 - f);
+}
+
+function advance(t, now) {
+  var n = t;
+  if (n.status === 'queued' && n.startAt != null && now >= n.startAt) n = assign(n, { status: 'running', alert: 'start' });
+  if (n.status === 'running' && n.endAt != null && now >= n.endAt) n = assign(n, { status: 'done', alert: 'done' });
+  return n;
+}
+
+function endOffsetMin(role) {
+  if (role === 'turkey') return CARVE_MIN + REST_MIN;
+  if (role === 'rest') return CARVE_MIN;
+  if (role === 'pie') return PIE_COOL_MIN;
+  return SIDE_BUFFER_MIN;
+}
+
+function planDinner(serveAt, dishes, now) {
+  var items = [], earliest = now, anyLate = false;
+  var invalid = !(serveAt > now);
+  for (var i = 0; i < dishes.length; i++) {
+    var d = dishes[i], off = endOffsetMin(d.role) * MIN;
+    var endAt = serveAt - off, startAt = endAt - d.durationMs;
+    var late = startAt < now ? Math.ceil((now - startAt) / MIN) : 0;
+    if (late > 0) anyLate = true;
+    items.push(assign(d, { startAt: startAt, endAt: endAt, lateByMin: late }));
+    var need = now + d.durationMs + off;
+    if (need > earliest) earliest = need;
+  }
+  earliest = Math.ceil(earliest / MIN) * MIN;
+  var overlaps = [];
+  for (var a = 0; a < items.length; a++) {
+    for (var b = a + 1; b < items.length; b++) {
+      var x = items[a], y = items[b];
+      if (x.ovenF == null || y.ovenF == null) continue;
+      if (Math.abs(x.ovenF - y.ovenF) <= 25) continue;
+      if (x.startAt < y.endAt && y.startAt < x.endAt) {
+        overlaps.push({ a: x.name, b: y.name, aF: x.ovenF, bF: y.ovenF, from: Math.max(x.startAt, y.startAt), to: Math.min(x.endAt, y.endAt) });
+      }
+    }
+  }
+  return { items: items, earliestServeAt: earliest, invalid: invalid, anyLate: anyLate, ovenOverlaps: overlaps };
+}
+
+function serveAtFromInput(hhmm, now) {
+  var m = /^(\d{1,2}):(\d{2})/.exec(hhmm || '');
+  if (!m) return null;
+  var d = new Date(now);
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d.getTime();
+}
+function inputFromMs(ms) {
+  var d = new Date(ms);
+  var h = d.getHours(), mi = d.getMinutes();
+  return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
+}
+function sameDay(a, b) { var x = new Date(a), y = new Date(b); return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate(); }
+
+function fmtClock(ms) {
+  var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+  var ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12; if (h === 0) h = 12;
+  return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+}
+function fmtDur(ms) {
+  var s = Math.max(0, Math.ceil(ms / 1000));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  var ss = (sec < 10 ? '0' : '') + sec;
+  if (h > 0) return h + ':' + (m < 10 ? '0' : '') + m + ':' + ss;
+  return m + ':' + ss;
+}
+function fmtHM(min) {
+  var h = Math.floor(min / 60), m = Math.round(min % 60);
+  if (h && m) return h + ' hr ' + m + ' min';
+  if (h) return h + ' hr';
+  return m + ' min';
+}
+
+function defaultState() {
+  return { version: STATE_VERSION, timers: [], plan: [], serve: '15:00', settings: { sound: true, vibrate: true, volume: 2 } };
+}
+function validTimer(t) {
+  return t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string' &&
+    typeof t.durationMs === 'number' && t.durationMs > 0 &&
+    ['queued', 'running', 'paused', 'done'].indexOf(t.status) >= 0;
+}
+function parseState(raw) {
+  var s = defaultState();
+  if (!raw) return s;
+  var o;
+  try { o = JSON.parse(raw); } catch (e) { return s; }
+  if (!o || o.version !== STATE_VERSION) return s;
+  if (Array.isArray(o.timers)) s.timers = o.timers.filter(validTimer).map(function (t) {
+    if (t.alert !== 'start' && t.alert !== 'done') t.alert = null;
+    return t;
+  });
+  if (Array.isArray(o.plan)) s.plan = o.plan.filter(function (p) { return p && typeof p.name === 'string' && p.durationMs > 0; });
+  if (typeof o.serve === 'string') s.serve = o.serve;
+  if (o.settings) {
+    s.settings.sound = o.settings.sound !== false;
+    s.settings.vibrate = o.settings.vibrate !== false;
+    s.settings.volume = [1, 2, 3].indexOf(o.settings.volume) >= 0 ? o.settings.volume : 2;
+  }
+  return s;
+}
+function serializeState(s) {
+  return JSON.stringify({ version: STATE_VERSION, timers: s.timers, plan: s.plan, serve: s.serve, settings: s.settings });
+}
+/* PURE END */
+
+/* ---------- icons ---------- */
+var ICON_PATHS = {
+  drumstick: '<path d="M15.5 3.5a5 5 0 0 1 0 9c-1.4.6-2.4 1-3.4 2l-2.6 2.6"/><path d="M15.5 3.5a5 5 0 0 0-6 3.5c-.4 1.3-.6 2.4-1.6 3.4L6.5 12"/><path d="M9.5 17.1a2 2 0 1 1-2.8 2.8 2 2 0 1 1-2.8-2.8 2 2 0 1 1 2.8-2.8z"/>',
+  pie: '<path d="M3 14h18l-2 6H5z"/><path d="M4 14c1-5 4-8 8-8s7 3 8 8"/><path d="M9 10l1 2M14 9.5l-1 2"/>',
+  ham: '<path d="M6 7c3-4 10-4 12 1s0 10-5 11-10-1-10-6c0-2 1-4 3-6z"/><circle cx="12" cy="12" r="2.2"/>',
+  dish: '<path d="M3 11h18v5a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z"/><path d="M1 11h22"/><path d="M8 7c0-1 1-1 1-2M12 7c0-1 1-1 1-2M16 7c0-1 1-1 1-2"/>',
+  bread: '<path d="M6 20v-8a3 3 0 0 1-2-5c2-3.5 14-3.5 16 0a3 3 0 0 1-2 5v8z"/><path d="M10 12v4M14 12v4"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M7 7c1-2 3-2 4 0M13 7c1-2 3-2 4 0"/>',
+  clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2"/><path d="M10 2h4"/>',
+  sprig: '<path d="M5 20c0-8 5-14 15-16-1 9-6 14-15 16z"/><path d="M5 20l9-9"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+function svgIcon(name) {
+  var s = document.createElement('span');
+  s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON_PATHS[name] || ICON_PATHS.clock) + '</svg>';
+  return s.firstChild;
+}
+function icoBox(name) { var b = document.createElement('span'); b.className = 'ico'; b.appendChild(svgIcon(name)); return b; }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function clearKids(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function $(id) { return document.getElementById(id); }
+
+/* ---------- state ---------- */
+var state;
+function loadState() { var raw = null; try { raw = localStorage.getItem(STORE_KEY); } catch (e) {} state = parseState(raw); }
+function save() { try { localStorage.setItem(STORE_KEY, serializeState(state)); } catch (e) {} }
+function uid() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* ---------- audio ---------- */
+var actx = null, audioUnlocked = false, chimeTimer = null;
+function unlockAudio() {
+  try {
+    if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
+    if (actx.resume) actx.resume();
+    var buf = actx.createBuffer(1, 1, 22050);
+    var src = actx.createBufferSource();
+    src.buffer = buf; src.connect(actx.destination); src.start(0);
+    audioUnlocked = true;
+  } catch (e) {}
+  renderKitchen();
+}
+function volGain() { return [0, 0.12, 0.3, 0.6][state.settings.volume] || 0.3; }
+function playChime() {
+  if (state.settings.vibrate && navigator.vibrate) { try { navigator.vibrate([400, 150, 400]); } catch (e) {} }
+  if (!state.settings.sound || !actx) return;
+  try {
+    if (actx.state === 'suspended' && actx.resume) actx.resume();
+    var t0 = actx.currentTime + 0.02, g = volGain();
+    [[784, 0], [1047, 0.32]].forEach(function (n) {
+      var o = actx.createOscillator(), a = actx.createGain();
+      o.type = 'sine'; o.frequency.value = n[0];
+      a.gain.setValueAtTime(0.0001, t0 + n[1]);
+      a.gain.exponentialRampToValueAtTime(g, t0 + n[1] + 0.02);
+      a.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + 0.6);
+      o.connect(a); a.connect(actx.destination);
+      o.start(t0 + n[1]); o.stop(t0 + n[1] + 0.65);
+    });
+  } catch (e) {}
+}
+
+/* ---------- wake lock ---------- */
+var wakeLock = null, wakePending = false, wakeFailed = false;
+function needWake() {
+  if (document.visibilityState !== 'visible') return false;
+  return state.timers.some(function (t) { return t.status === 'running' || t.status === 'queued'; });
+}
+function syncWake() {
+  var need = needWake();
+  if (need && !wakeLock && !wakePending) {
+    if (!('wakeLock' in navigator)) { if (!wakeFailed) { wakeFailed = true; renderKitchen(); } return; }
+    wakePending = true;
+    navigator.wakeLock.request('screen').then(function (s) {
+      wakePending = false; wakeFailed = false; wakeLock = s;
+      s.addEventListener('release', function () { wakeLock = null; renderKitchen(); });
+      if (!needWake()) { releaseWake(); }
+      renderKitchen();
+    }).catch(function () { wakePending = false; wakeFailed = true; renderKitchen(); });
+  } else if (!need && wakeLock) {
+    releaseWake();
+  }
+}
+function releaseWake() { var w = wakeLock; wakeLock = null; if (w) { try { w.release(); } catch (e) {} } renderKitchen(); }
+
+/* ---------- kitchen bar ---------- */
+var restOffer = false, kitchenSig = '';
+function renderKitchen() {
+  var k = $('kitchen');
+  var active = state.timers.some(function (t) { return t.status === 'running' || t.status === 'queued'; });
+  var wakeTxt = wakeLock ? 'Screen awake' : (wakeFailed ? 'Keep this screen open' : (active ? 'Waking screen' : 'Screen stays awake while timers run'));
+  var sig = [audioUnlocked, state.settings.sound, wakeTxt, wakeFailed && !wakeLock, restOffer].join('|');
+  if (sig === kitchenSig) return;
+  kitchenSig = sig;
+  clearKids(k);
+  if (!audioUnlocked) {
+    var b = el('button', 'btn primary big', 'Start kitchen');
+    b.addEventListener('click', function () { unlockAudio(); syncWake(); });
+    k.appendChild(b);
+    k.appendChild(el('span', 'muted small', 'Tap once so alarms can play sound.'));
+  } else {
+    var c1 = el('span', 'chip' + (state.settings.sound ? '' : ' warn'));
+    c1.appendChild(el('span', 'dot')); c1.appendChild(document.createTextNode(state.settings.sound ? 'Sound on' : 'Sound off'));
+    k.appendChild(c1);
+  }
+  var c2 = el('span', 'chip' + (wakeFailed && !wakeLock ? ' warn' : ''));
+  c2.appendChild(el('span', 'dot')); c2.appendChild(document.createTextNode(wakeTxt));
+  k.appendChild(c2);
+  if (restOffer) {
+    var o = el('div', 'offer');
+    o.appendChild(el('p', null, 'Turkey is out. Start the 20 minute rest?'));
+    var y = el('button', 'btn primary', 'Start rest');
+    y.addEventListener('click', function () { restOffer = false; startNow(specFromPreset(presetById('rest'), {})); kitchenSig = ''; renderKitchen(); });
+    var n = el('button', 'btn', 'No thanks');
+    n.addEventListener('click', function () { restOffer = false; kitchenSig = ''; renderKitchen(); });
+    o.appendChild(y); o.appendChild(n);
+    k.appendChild(o);
+  }
+}
+
+/* ---------- specs ---------- */
+function specFromPreset(p, opt) {
+  var spec = { presetId: p.id, name: p.name, color: p.color, icon: COLORS[p.color].icon, ovenF: p.ovenF, targetF: p.targetF,
+    durationMs: p.baseMin * MIN, role: p.role, note: p.note || '', check: p.check || '' };
+  if (p.kind === 'turkey') {
+    var r = turkeyMinutes(opt.lb || 14, !!opt.frozen);
+    spec.durationMs = r.minutes * MIN;
+    spec.name = 'Turkey, ' + (opt.lb || 14) + ' lb' + (opt.frozen ? ' frozen' : '');
+    spec.note = opt.frozen ? 'Cooking from frozen: at least ' + fmtHM(r.minutes) + '. Trust the thermometer.' : 'Unstuffed, ' + fmtHM(r.lowMin) + ' to ' + fmtHM(r.highMin) + '. Timer uses the high end.';
+  } else if (p.kind === 'ham') {
+    var cut = opt.cut || 'whole', usda = opt.usda !== false;
+    spec.durationMs = hamMinutes(opt.lb || 10, cut) * MIN;
+    spec.name = 'Ham, ' + (opt.lb || 10) + ' lb';
+    spec.targetF = usda ? 140 : 165;
+    spec.note = HAM_CUTS[cut].label + ', ' + HAM_CUTS[cut].perLb + ' min per lb. ' + (usda ? 'Cooked in a USDA inspected plant.' : 'Not from a USDA inspected plant.');
+  } else if (p.kind === 'custom') {
+    spec.name = opt.name || 'Timer';
+    spec.color = opt.color || 'leaf'; spec.icon = COLORS[spec.color].icon;
+    spec.ovenF = opt.ovenF || null; spec.targetF = null;
+    spec.durationMs = Math.max(1, opt.min || 10) * MIN;
+    spec.role = 'side';
+  } else if (opt.min) {
+    spec.durationMs = Math.max(1, opt.min) * MIN;
+  }
+  return spec;
+}
+function timerFromSpec(spec, startAt) {
+  return { id: uid(), presetId: spec.presetId, name: spec.name, icon: spec.icon, color: spec.color, ovenF: spec.ovenF, targetF: spec.targetF,
+    durationMs: spec.durationMs, startAt: startAt, endAt: startAt + spec.durationMs, status: 'running', remainingMs: null, alert: null,
+    note: spec.note, check: spec.check, role: spec.role };
+}
+function startNow(spec) {
+  state.timers.push(timerFromSpec(spec, Date.now()));
+  save(); fullRender();
+}
+
+/* ---------- presets grid ---------- */
+var CUSTOM = { id: 'custom', name: 'Custom timer', color: 'leaf', ovenF: null, targetF: null, baseMin: 10, kind: 'custom', role: 'side' };
+function renderPresets() {
+  var g = $('presetGrid'); clearKids(g);
+  PRESETS.concat([CUSTOM]).forEach(function (p) {
+    var b = el('button', 'dish');
+    b.style.setProperty('--tc', COLORS[p.color].hex);
+    b.appendChild(icoBox(COLORS[p.color].icon));
+    var t = el('span');
+    t.appendChild(el('b', null, p.name));
+    var sub = p.kind === 'custom' ? 'Any name, any time' : (p.ovenF ? p.ovenF + DEG + 'F' : 'Stovetop') + (p.kind === 'fixed' ? ', ' + fmtHM(p.baseMin) : (p.kind === 'turkey' ? ', by weight' : ', by weight'));
+    if (p.id === 'rest') sub = 'Counter, 20 min';
+    t.appendChild(el('span', 's', sub));
+    b.appendChild(t);
+    b.addEventListener('click', function () { openAdd(p); });
+    g.appendChild(b);
+  });
+}
+
+/* ---------- add sheet ---------- */
+var addPreset = null, addOpt = {};
+function numField(label, val, min, max, step, onIn) {
+  var l = el('label', 'field', label);
+  var i = document.createElement('input');
+  i.type = 'number'; i.inputMode = 'decimal'; i.value = val; i.min = min; i.max = max; i.step = step;
+  i.addEventListener('input', function () { onIn(parseFloat(i.value)); });
+  l.appendChild(i); return l;
+}
+function switchRow(label, on, onChange) {
+  var r = el('div', 'toggle'); r.appendChild(el('span', null, label));
+  var s = el('button', 'switch'); s.setAttribute('role', 'switch'); s.setAttribute('aria-label', label); s.setAttribute('aria-checked', on ? 'true' : 'false');
+  s.addEventListener('click', function () { var v = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', v ? 'true' : 'false'); onChange(v); });
+  r.appendChild(s); return r;
+}
+function openAdd(p) {
+  addPreset = p;
+  addOpt = p.kind === 'turkey' ? { lb: 14, frozen: false } : p.kind === 'ham' ? { lb: 10, cut: 'whole', usda: true } : p.kind === 'custom' ? { name: '', min: 10, color: 'leaf', ovenF: null } : { min: p.baseMin };
+  var ico = $('addIco'); clearKids(ico); ico.appendChild(svgIcon(COLORS[p.color].icon)); ico.style.color = COLORS[p.color].hex;
+  $('addTitle').textContent = p.name;
+  var body = $('addBody'); clearKids(body);
+  var res = el('div', 'result');
+  function refresh() {
+    clearKids(res);
+    var ok = true, sp;
+    if (p.kind === 'turkey') {
+      var w = addOpt.lb;
+      if (!(w > 0)) { res.appendChild(el('div', 'hint', 'Enter a weight in pounds.')); ok = false; }
+      else {
+        var r = turkeyMinutes(w, addOpt.frozen);
+        res.appendChild(el('div', 'big', (r.atLeast ? 'At least ' : '') + fmtHM(r.minutes)));
+        res.appendChild(el('div', 'muted small', addOpt.frozen ? 'Frozen takes about 50 percent longer than thawed.' : 'Range ' + fmtHM(r.lowMin) + ' to ' + fmtHM(r.highMin) + ' at 325' + DEG + 'F, unstuffed. The timer uses the high end.'));
+        if (r.outOfRange) res.appendChild(el('div', 'hint', 'This planner covers 8 to 24 pounds. Outside that range, start checking early with a thermometer.'));
+      }
+    } else if (p.kind === 'ham') {
+      if (!(addOpt.lb > 0)) { res.appendChild(el('div', 'hint', 'Enter a weight in pounds.')); ok = false; }
+      else {
+        res.appendChild(el('div', 'big', fmtHM(hamMinutes(addOpt.lb, addOpt.cut))));
+        res.appendChild(el('div', 'muted small', 'Reheat to ' + (addOpt.usda ? 140 : 165) + DEG + 'F at 325' + DEG + 'F.'));
+      }
+    } else {
+      if (!(addOpt.min >= 1)) { res.appendChild(el('div', 'hint', 'Enter at least 1 minute.')); ok = false; }
+      else {
+        sp = specFromPreset(p, addOpt);
+        res.appendChild(el('div', 'big', fmtHM(sp.durationMs / MIN)));
+        if (sp.note) res.appendChild(el('div', 'muted small', sp.note));
+      }
+    }
+    $('startNowBtn').disabled = !ok;
+    $('addPlanBtn').disabled = !ok;
+  }
+  if (p.kind === 'turkey') {
+    body.appendChild(numField('Weight (lb)', 14, 1, 40, 0.5, function (v) { addOpt.lb = v; refresh(); }));
+    body.appendChild(switchRow('Still frozen', false, function (v) { addOpt.frozen = v; refresh(); }));
+  } else if (p.kind === 'ham') {
+    body.appendChild(numField('Weight (lb)', 10, 1, 30, 0.5, function (v) { addOpt.lb = v; refresh(); }));
+    var l = el('label', 'field', 'Cut'); var s = document.createElement('select');
+    Object.keys(HAM_CUTS).forEach(function (k) { var o = el('option', null, HAM_CUTS[k].label); o.value = k; s.appendChild(o); });
+    s.addEventListener('change', function () { addOpt.cut = s.value; refresh(); });
+    l.appendChild(s); body.appendChild(l);
+    body.appendChild(switchRow('Packaged in a USDA plant', true, function (v) { addOpt.usda = v; refresh(); }));
+  } else if (p.kind === 'custom') {
+    var ln = el('label', 'field', 'Name'); var ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 30; ni.placeholder = 'Gravy, cranberry sauce...';
+    ni.addEventListener('input', function () { addOpt.name = ni.value.trim(); });
+    ln.appendChild(ni); body.appendChild(ln);
+    body.appendChild(numField('Minutes', 10, 1, 600, 1, function (v) { addOpt.min = v; refresh(); }));
+    body.appendChild(numField('Oven ' + DEG + 'F (blank for stovetop)', '', 150, 550, 5, function (v) { addOpt.ovenF = v > 0 ? Math.round(v) : null; }));
+    var sw = el('div', 'swatches'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Color');
+    COLOR_KEYS.forEach(function (k) {
+      var b = el('button'); b.style.setProperty('--tc', COLORS[k].hex); b.setAttribute('aria-label', COLORS[k].label);
+      b.setAttribute('aria-pressed', k === addOpt.color ? 'true' : 'false'); b.appendChild(svgIcon(COLORS[k].icon));
+      b.addEventListener('click', function () {
+        addOpt.color = k;
+        Array.prototype.forEach.call(sw.children, function (c) { c.setAttribute('aria-pressed', c === b ? 'true' : 'false'); });
+        ico.style.color = COLORS[k].hex; clearKids(ico); ico.appendChild(svgIcon(COLORS[k].icon));
+      });
+      sw.appendChild(b);
+    });
+    body.appendChild(sw);
+  } else {
+    body.appendChild(numField('Minutes', p.baseMin, 1, 600, 1, function (v) { addOpt.min = v; refresh(); }));
+  }
+  body.appendChild(res);
+  refresh();
+  openSheet('addScrim');
+}
+$('startNowBtn').addEventListener('click', function () {
+  if (!addPreset) return;
+  if (!audioUnlocked) unlockAudio();
+  startNow(specFromPreset(addPreset, addOpt)); closeSheet('addScrim');
+});
+$('addPlanBtn').addEventListener('click', function () {
+  if (!addPreset) return;
+  var spec = specFromPreset(addPreset, addOpt); spec.id = uid();
+  state.plan.push(spec);
+  if (spec.role === 'turkey' && !state.plan.some(function (x) { return x.role === 'rest'; })) {
+    var r = specFromPreset(presetById('rest'), {}); r.id = uid(); state.plan.push(r);
+  }
+  save(); closeSheet('addScrim'); setPlanOpen(true); renderPlan();
+});
+
+/* ---------- sheets ---------- */
+var lastFocus = null;
+function openSheet(id) { lastFocus = document.activeElement; var s = $(id); s.hidden = false; var f = s.querySelector('input,select,button'); if (f) f.focus(); }
+function closeSheet(id) { $(id).hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
+  b.addEventListener('click', function () { closeSheet(b.getAttribute('data-close')); });
+});
+['addScrim', 'setScrim'].forEach(function (id) {
+  $(id).addEventListener('click', function (e) { if (e.target === $(id)) closeSheet(id); });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  ['addScrim', 'setScrim'].forEach(function (id) { if (!$(id).hidden) closeSheet(id); });
+});
+
+/* ---------- planner ---------- */
+function setPlanOpen(open) {
+  $('planToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('planBody').hidden = !open;
+}
+$('planToggle').addEventListener('click', function () { setPlanOpen($('planToggle').getAttribute('aria-expanded') !== 'true'); });
+$('serveInput').addEventListener('input', function () { state.serve = $('serveInput').value; save(); renderPlan(); });
+$('clearPlanBtn').addEventListener('click', function () { state.plan = []; save(); renderPlan(); });
+var lastPlan = null, planMinute = -1;
+function renderPlan() {
+  var now = Date.now();
+  planMinute = Math.floor(now / MIN);
+  var list = $('planList'), out = $('planOut'); clearKids(list); clearKids(out);
+  var serveAt = serveAtFromInput(state.serve, now);
+  var plan = state.plan.length && serveAt != null ? planDinner(serveAt, state.plan, now) : null;
+  lastPlan = plan;
+  $('planHelp').hidden = state.plan.length > 0;
+  state.plan.forEach(function (d, i) {
+    var it = plan ? plan.items[i] : null;
+    var li = el('li'); li.style.setProperty('--tc', COLORS[d.color].hex);
+    var ib = icoBox(d.icon); ib.style.color = COLORS[d.color].hex; li.appendChild(ib);
+    var nm = el('div', 'nm'); nm.appendChild(el('b', null, d.name));
+    nm.appendChild(el('span', 'muted small', fmtHM(d.durationMs / MIN) + (d.ovenF ? ' at ' + d.ovenF + DEG + 'F' : ', no oven')));
+    li.appendChild(nm);
+    if (it && !plan.invalid) {
+      var tm = el('div', 'tm');
+      tm.textContent = fmtClock(it.startAt);
+      if (it.lateByMin > 0) { tm.className = 'tm late'; tm.textContent = it.lateByMin + ' min late'; }
+      li.appendChild(tm);
+    }
+    var rm = el('button', 'iconbtn'); rm.setAttribute('aria-label', 'Remove ' + d.name);
+    rm.appendChild(svgIcon('x'));
+    rm.addEventListener('click', function () { state.plan.splice(i, 1); save(); renderPlan(); });
+    li.appendChild(rm);
+    list.appendChild(li);
+  });
+  var canQueue = false;
+  if (plan) {
+    var useBtn = function (ms) {
+      var b = el('button', 'btn', 'Use ' + fmtClock(ms));
+      b.style.marginTop = '.5rem';
+      b.addEventListener('click', function () { state.serve = inputFromMs(ms); $('serveInput').value = state.serve; save(); renderPlan(); });
+      return b;
+    };
+    var sameDayOk = sameDay(plan.earliestServeAt, now);
+    if (plan.invalid || plan.anyLate) {
+      var n = el('div', 'notice');
+      n.appendChild(el('div', null, plan.invalid ? 'That time has already passed today.' : 'There is not enough time to finish every dish by ' + fmtClock(serveAt) + '.'));
+      n.appendChild(el('div', null, sameDayOk ? 'The earliest serve time every dish can meet is ' + fmtClock(plan.earliestServeAt) + '.' : 'Every dish cannot be ready before midnight tonight.'));
+      if (sameDayOk) n.appendChild(useBtn(plan.earliestServeAt));
+      out.appendChild(n);
+    } else {
+      canQueue = true;
+      var inf = el('div', 'notice info');
+      var first = Math.min.apply(null, plan.items.map(function (x) { return x.startAt; }));
+      inf.textContent = 'First start: ' + fmtClock(first) + '. Turkey comes out ' + (CARVE_MIN + REST_MIN) + ' min early for resting and carving, pies finish ' + (PIE_COOL_MIN / 60) + ' hr early to cool, and sides land ' + SIDE_BUFFER_MIN + ' min before dinner.';
+      out.appendChild(inf);
+    }
+    plan.ovenOverlaps.forEach(function (o) {
+      var w = el('div', 'notice');
+      w.style.marginTop = '.5rem';
+      w.textContent = 'Oven conflict: ' + o.a + ' at ' + o.aF + DEG + 'F and ' + o.b + ' at ' + o.bF + DEG + 'F overlap from ' + fmtClock(o.from) + ' to ' + fmtClock(o.to) + '. Use a second oven or shift one dish.';
+      out.appendChild(w);
+    });
+  }
+  var qb = $('queueBtn');
+  qb.disabled = !canQueue;
+  qb.textContent = state.plan.length ? 'Queue ' + state.plan.length + ' timer' + (state.plan.length > 1 ? 's' : '') : 'Queue timers';
+  $('clearPlanBtn').hidden = state.plan.length === 0;
+}
+$('queueBtn').addEventListener('click', function () {
+  renderPlan();
+  if (!lastPlan || lastPlan.invalid || lastPlan.anyLate) return;
+  if (!audioUnlocked) unlockAudio();
+  lastPlan.items.forEach(function (it) {
+    var t = timerFromSpec(it, it.startAt);
+    t.endAt = it.endAt; t.status = 'queued'; t.planned = true;
+    state.timers.push(t);
+  });
+  state.plan = []; save(); renderPlan(); fullRender();
+});
+
+/* ---------- timer cards ---------- */
+var cardRefs = {}, listSig = '';
+function sortTimers() {
+  var rank = { done: 0, running: 1, paused: 2, queued: 3 };
+  state.timers.sort(function (a, b) {
+    if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+    var ka = a.status === 'queued' ? a.startAt : (a.endAt || 0), kb = b.status === 'queued' ? b.startAt : (b.endAt || 0);
+    return ka - kb;
+  });
+}
+function findTimer(id) { for (var i = 0; i < state.timers.length; i++) if (state.timers[i].id === id) return i; return -1; }
+function mutate(id, fn) { var i = findTimer(id); if (i < 0) return; var r = fn(state.timers[i]); if (r === null) state.timers.splice(i, 1); else if (r) state.timers[i] = r; save(); fullRender(); }
+
+function buildCard(t) {
+  var hex = (COLORS[t.color] || COLORS.leaf).hex;
+  var c = el('article', 'card'); c.style.setProperty('--tc', hex);
+  var head = el('div', 'chead'); head.appendChild(icoBox(t.icon));
+  var tt = el('div'); tt.appendChild(el('h3', null, t.name));
+  var bd = el('div', 'badges');
+  bd.appendChild(el('span', 'badge', t.ovenF ? t.ovenF + DEG + 'F' : 'No oven'));
+  if (t.targetF) bd.appendChild(el('span', 'badge probe', 'Probe ' + t.targetF + DEG + 'F'));
+  tt.appendChild(bd); head.appendChild(tt); c.appendChild(head);
+  var refs = { el: c };
+
+  if (t.status === 'done') {
+    var ck = el('div', 'check');
+    var p = el('p');
+    if (t.targetF) {
+      p.appendChild(document.createTextNode('Check with thermometer. Probe the thickest part, away from bone, and look for '));
+      p.appendChild(el('span', 'temp', t.targetF + DEG + 'F'));
+      p.appendChild(document.createTextNode('.'));
+    } else {
+      p.textContent = t.check || 'Time is up. Check that it is ready.';
+    }
+    ck.appendChild(p);
+    var row = el('div', 'actions');
+    var ready = el('button', 'btn primary', t.role === 'rest' ? 'Done, carving' : 'It is ready');
+    ready.addEventListener('click', function () { markReady(t.id); });
+    var more = el('button', 'btn', 'Needs 10 more minutes');
+    more.addEventListener('click', function () {
+      mutate(t.id, function (x) { var n = Date.now(); return assign(x, { status: 'running', alert: null, startAt: n, endAt: n + 10 * MIN, durationMs: 10 * MIN, remainingMs: null }); });
+    });
+    row.appendChild(ready); row.appendChild(more); ck.appendChild(row);
+    c.appendChild(ck);
+    cardRefs[t.id] = refs;
+    return c;
+  }
+
+  var rw = el('div', 'ringwrap');
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 120 120'); svg.setAttribute('aria-hidden', 'true');
+  var bg = document.createElementNS(NS, 'circle');
+  bg.setAttribute('cx', '60'); bg.setAttribute('cy', '60'); bg.setAttribute('r', '52'); bg.setAttribute('fill', 'none'); bg.setAttribute('stroke', '#3B2717'); bg.setAttribute('stroke-width', '9');
+  var fg = document.createElementNS(NS, 'circle');
+  fg.setAttribute('cx', '60'); fg.setAttribute('cy', '60'); fg.setAttribute('r', '52'); fg.setAttribute('fill', 'none');
+  fg.setAttribute('stroke', t.status === 'queued' ? hex : '#F5A524'); fg.setAttribute('stroke-width', '9'); fg.setAttribute('stroke-linecap', 'round');
+  fg.setAttribute('stroke-dasharray', C_RING.toFixed(3)); fg.setAttribute('class', 'ringfg');
+  fg.style.strokeDashoffset = ringOffset(t, Date.now()).toFixed(2);
+  svg.appendChild(bg); svg.appendChild(fg); rw.appendChild(svg);
+  var cen = el('div', 'center'); cen.setAttribute('role', 'timer');
+  var dg = el('div', 'digits'); var lb = el('div', 'clabel');
+  cen.appendChild(dg); cen.appendChild(lb); rw.appendChild(cen); c.appendChild(rw);
+  var sub = el('div', 'sub'); c.appendChild(sub);
+  if (t.note) c.appendChild(el('p', 'note', t.note));
+  refs.fg = fg; refs.dg = dg; refs.lb = lb; refs.sub = sub;
+
+  var act = el('div', 'actions');
+  if (t.status === 'queued') {
+    var go = el('button', 'btn primary', 'Start now');
+    go.addEventListener('click', function () { mutate(t.id, function (x) { var n = Date.now(); return assign(x, { status: 'running', startAt: n, endAt: n + x.durationMs, alert: null }); }); });
+    act.appendChild(go);
+  } else {
+    var pr = el('button', 'btn primary'); refs.pr = pr;
+    pr.addEventListener('click', function () { togglePause(t.id); });
+    act.appendChild(pr);
+    var p5 = el('button', 'btn', 'Plus 5 min');
+    p5.addEventListener('click', function () {
+      mutate(t.id, function (x) {
+        var add = 5 * MIN;
+        if (x.status === 'paused') return assign(x, { durationMs: x.durationMs + add, remainingMs: x.remainingMs + add });
+        return assign(x, { durationMs: x.durationMs + add, endAt: x.endAt + add });
+      });
+    });
+    act.appendChild(p5);
+  }
+  var del = el('button', 'btn ghost', 'Delete');
+  del.setAttribute('aria-label', 'Delete ' + t.name);
+  del.addEventListener('click', function () { mutate(t.id, function () { return null; }); });
+  act.appendChild(del);
+  c.appendChild(act);
+  cardRefs[t.id] = refs;
+  return c;
+}
+function togglePause(id) {
+  mutate(id, function (x) {
+    var n = Date.now();
+    if (x.status === 'running') return assign(x, { status: 'paused', remainingMs: Math.max(0, x.endAt - n), endAt: null });
+    if (x.status === 'paused') { var end = n + x.remainingMs; return assign(x, { status: 'running', endAt: end, startAt: end - x.durationMs, remainingMs: null }); }
+    return x;
+  });
+}
+function markReady(id) {
+  var i = findTimer(id); if (i < 0) return;
+  var t = state.timers[i];
+  state.timers.splice(i, 1);
+  if (t.role === 'turkey') {
+    var hasRest = state.timers.some(function (x) { return x.role === 'rest' && x.status !== 'done'; });
+    if (!hasRest) { restOffer = true; kitchenSig = ''; }
+  }
+  save(); fullRender();
+}
+function renderList() {
+  sortTimers();
+  var sig = state.timers.map(function (t) { return t.id + ':' + t.status; }).join(',');
+  var box = $('timerList');
+  if (sig !== listSig) {
+    listSig = sig; cardRefs = {}; clearKids(box);
+    if (!state.timers.length) {
+      var e = el('div', 'empty', 'No timers yet. Tap a dish to start one, or plan backward from your serve time.');
+      box.appendChild(e);
+    }
+    state.timers.forEach(function (t) { box.appendChild(buildCard(t)); });
+  }
+  updateLive();
+}
+function updateLive() {
+  var now = Date.now();
+  state.timers.forEach(function (t) {
+    var r = cardRefs[t.id]; if (!r) return;
+    if (t.alert) r.el.classList.add('alerting'); else r.el.classList.remove('alerting');
+    if (!r.fg) return;
+    var off = ringOffset(t, now);
+    r.fg.style.strokeDashoffset = off.toFixed(2);
+    r.fg.style.opacity = off > C_RING - 0.5 ? '0' : '1';
+    if (t.status === 'queued') {
+      r.dg.textContent = fmtDur(t.startAt - now); r.lb.textContent = 'until start';
+      r.sub.textContent = 'Starts at ' + fmtClock(t.startAt);
+    } else if (t.status === 'paused') {
+      r.dg.textContent = fmtDur(t.remainingMs); r.lb.textContent = 'paused';
+      r.sub.textContent = 'Paused';
+      if (r.pr) r.pr.textContent = 'Resume';
+    } else {
+      r.dg.textContent = fmtDur(t.endAt - now); r.lb.textContent = 'left';
+      r.sub.textContent = 'Done at ' + fmtClock(t.endAt);
+      if (r.pr) r.pr.textContent = 'Pause';
+    }
+  });
+}
+
+/* ---------- alerts ---------- */
+var testAlert = false, alertSig = '';
+function pendingAlerts() {
+  var a = state.timers.filter(function (t) { return t.alert; });
+  if (testAlert) a = a.concat([{ id: '__test', name: 'Test alert', alert: 'test', color: 'amber', icon: 'drumstick', ovenF: null }]);
+  return a;
+}
+function alertText(t) {
+  if (t.alert === 'test') return 'This is what an alert looks and sounds like.';
+  if (t.alert === 'start') return 'Time to start: ' + t.name + (t.ovenF ? ', oven ' + t.ovenF + DEG + 'F' : ', stovetop');
+  return t.name + ' is done. ' + (t.targetF ? 'Check for ' + t.targetF + DEG + 'F.' : 'Check it now.');
+}
+function dismissAlert(id) {
+  if (id === '__test') { testAlert = false; syncAlerts(); return; }
+  var i = findTimer(id); if (i < 0) return;
+  state.timers[i] = assign(state.timers[i], { alert: null });
+  save(); fullRender();
+}
+function syncAlerts() {
+  var pend = pendingAlerts();
+  var ov = $('alertOverlay');
+  var sig = pend.map(function (t) { return t.id + t.alert; }).join(',');
+  if (sig !== alertSig) {
+    alertSig = sig;
+    var ul = $('alertList'); clearKids(ul);
+    pend.forEach(function (t) {
+      var li = el('li'); li.style.setProperty('--tc', (COLORS[t.color] || COLORS.leaf).hex);
+      li.appendChild(icoBox(t.icon));
+      li.appendChild(el('p', null, alertText(t)));
+      var b = el('button', 'btn primary', t.alert === 'start' ? 'Started it' : 'Dismiss');
+      b.addEventListener('click', function () { dismissAlert(t.id); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+    $('dismissAllBtn').hidden = pend.length < 2;
+  }
+  var show = pend.length > 0;
+  if (show && ov.hidden) { ov.hidden = false; var f = ov.querySelector('button'); if (f) f.focus(); }
+  if (!show && !ov.hidden) ov.hidden = true;
+  if (show && !chimeTimer) { playChime(); chimeTimer = setInterval(playChime, 1800); }
+  if (!show && chimeTimer) { clearInterval(chimeTimer); chimeTimer = null; }
+}
+$('alertOverlay').addEventListener('pointerdown', function () { if (!audioUnlocked || (actx && actx.state !== 'running')) unlockAudio(); }, true);
+$('dismissAllBtn').addEventListener('click', function () {
+  testAlert = false;
+  state.timers = state.timers.map(function (t) { return t.alert ? assign(t, { alert: null }) : t; });
+  save(); fullRender();
+});
+
+/* ---------- settings ---------- */
+function renderSettings() {
+  $('swSound').setAttribute('aria-checked', state.settings.sound ? 'true' : 'false');
+  $('swVibe').setAttribute('aria-checked', state.settings.vibrate ? 'true' : 'false');
+  Array.prototype.forEach.call($('volSeg').children, function (b) { b.setAttribute('aria-pressed', Number(b.getAttribute('data-vol')) === state.settings.volume ? 'true' : 'false'); });
+}
+$('gearBtn').addEventListener('click', function () { renderSettings(); resetClear(); openSheet('setScrim'); });
+$('swSound').addEventListener('click', function () { state.settings.sound = !state.settings.sound; save(); renderSettings(); renderKitchen(); });
+$('swVibe').addEventListener('click', function () { state.settings.vibrate = !state.settings.vibrate; save(); renderSettings(); });
+Array.prototype.forEach.call($('volSeg').children, function (b) {
+  b.addEventListener('click', function () { state.settings.volume = Number(b.getAttribute('data-vol')); save(); renderSettings(); if (actx) playChime(); });
+});
+$('testBtn').addEventListener('click', function () { if (!audioUnlocked) unlockAudio(); closeSheet('setScrim'); testAlert = true; syncAlerts(); });
+function resetClear() {
+  var w = $('clearWrap'); clearKids(w);
+  var b = el('button', 'btn', 'Clear all timers'); b.style.width = '100%';
+  b.addEventListener('click', function () {
+    clearKids(w);
+    var c = el('div', 'confirm');
+    c.appendChild(el('p', null, 'Remove all ' + state.timers.length + ' timers? This cannot be undone.'));
+    var r = el('div', 'row');
+    var y = el('button', 'btn primary', 'Clear all');
+    y.addEventListener('click', function () { state.timers = []; restOffer = false; kitchenSig = ''; save(); fullRender(); resetClear(); });
+    var n = el('button', 'btn', 'Keep them'); n.addEventListener('click', resetClear);
+    r.appendChild(y); r.appendChild(n); c.appendChild(r); w.appendChild(c);
+    y.focus();
+  });
+  w.appendChild(b);
+}
+
+/* ---------- leaves ---------- */
+function makeLeaves() {
+  var box = $('leaves');
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { clearKids(box); return; }
+  var cols = ['#F5A524', '#C8401A', '#E8D08A', '#FF8A3D', '#9BC86A', '#F26B6B'];
+  for (var i = 0; i < 7; i++) {
+    var l = el('span', 'leaf');
+    l.style.left = (5 + i * 13 + Math.random() * 6) + '%';
+    l.style.color = cols[i % cols.length];
+    l.style.animationDuration = (22 + Math.random() * 16) + 's';
+    l.style.animationDelay = (-Math.random() * 30) + 's';
+    l.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c3 3 7 4 9 3-1 4 0 8-3 11-2 2-5 2-6 5-1-3-4-3-6-5-3-3-2-7-3-11 2 1 6 0 9-3z"/></svg>';
+    box.appendChild(l);
+  }
+}
+
+/* ---------- loop ---------- */
+function tick() {
+  var now = Date.now(), changed = false;
+  state.timers = state.timers.map(function (t) { var n = advance(t, now); if (n !== t) changed = true; return n; });
+  if (changed) save();
+  fullRender();
+  if (state.plan.length && Math.floor(now / MIN) !== planMinute) renderPlan();
+}
+function fullRender() { renderList(); syncAlerts(); syncWake(); renderKitchen(); }
+
+loadState();
+$('serveInput').value = state.serve;
+renderPresets();
+makeLeaves();
+renderPlan();
+if (state.plan.length) setPlanOpen(true);
+tick();
+setInterval(tick, 500);
+document.addEventListener('visibilitychange', function () { tick(); syncWake(); });
+window.addEventListener('pageshow', function () { tick(); });
+</script>
+</body>
+</html>
